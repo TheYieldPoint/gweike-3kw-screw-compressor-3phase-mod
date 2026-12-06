@@ -1,15 +1,20 @@
 # Gweike 3 kW Screw Compressor — 1-Phase 230 V to 3-Phase 400 V VFD Mod (`EV510E-0037G-T4`)
 
-Full parameter dumps, RS485 Modbus tools, and wiring notes for converting a 1-phase 230 V **Gweike / Huitong Xinda 3.7 kW PM screw compressor** to a true 3-phase 400 V **Nanjing Oulu `EV510E-0037G-T4`** VFD.
+Full parameter dumps, RS485 Modbus tools, photos, and wiring notes for converting a 1-phase 230 V **Gweike / Huitong Xinda 3.7 kW PM screw compressor** (OEM drive **`EV510E-0037G-S2/T4`**) to a true 3-phase 400 V **Nanjing Oulu `EV510E-0037G-T4`** VFD.
 
 - **Wiki guide:** [gweike-m-series.theyieldpoint.com/faq/compressor-3phase-mod](https://gweike-m-series.theyieldpoint.com/faq/compressor-3phase-mod)
 - **Site:** [theyieldpoint.com](https://theyieldpoint.com)
+- **Running videos:**
+  - [Side-by-side comparison while running at 200.00 Hz (MP4)](media/compressor-running-side-by-side.mp4)
+  - [Full cabinet tour while running at 200.00 Hz (MP4)](media/compressor-running-cabinet-tour.mp4)
+
+![Old 1-phase EV510E-0037G-S2/T4 held next to the smaller 3-phase EV510E-0037G-T4 mounted in the compressor cabinet](images/old-vfd-vs-new-vfd-installed.jpg)
 
 ---
 
 ## Why This Works (and Why the Old Drive Failed)
 
-The factory 1-phase 230 V OEM drive (rebadged Huitong Xinda / Oulu EV510) uses a boost / voltage-doubler front end to synthesize 400 V-class 3-phase output for an 8-pole 200 Hz permanent magnet synchronous motor (PMSM).
+The factory 1-phase 230 V OEM drive (**`EV510E-0037G-S2/T4`**, `AC. 1PH 220V` → `3.7kW 9A 0V-400V`) uses an internal voltage-doubler / boost front end to drive an 8-pole 200 Hz permanent magnet synchronous motor (PMSM).
 
 On the bench, the old drive's DC bus idled at **`640.0 V`** (`d0-02 = 6391..6400`), but its fault log (`P9-14`–`P9-45`) recorded three **`Err09` (DC Bus Undervoltage)** trips where the bus collapsed under ~5 A load:
 
@@ -21,8 +26,12 @@ On the bench, the old drive's DC bus idled at **`640.0 V`** (`d0-02 = 6391..6400
 
 Dumping all **951 registers** from both drives over RS485 showed:
 - Both drives run the **exact same `61.157` firmware** (`P7-10 = 61`, `P7-11 = 157`) and identical register map (`0` missing registers).
-- The compressor cabinet **already had the mounting holes for the 3-phase `EV510E-0037G-T4` punched from the factory** — zero drilling required.
+- The compressor cabinet **already had the mounting holes for the smaller 3-phase `EV510E-0037G-T4` punched from the factory** — zero drilling required.
 - On 3-phase 400 V, the `EV510E-0037G-T4` holds a steady **`566.9 V`** DC bus.
+
+| Old 1-Phase Drive (`EV510E-0037G-S2/T4`) | New 3-Phase Drive (`EV510E-0037G-T4`) |
+| :---: | :---: |
+| ![Old 1-phase EV510E-0037G-S2/T4 nameplate](images/old-vfd-nameplate-s2-t4.jpg) | ![New 3-phase EV510E-0037G-T4 nameplate](images/new-vfd-nameplate-t4.jpg) |
 
 ---
 
@@ -30,12 +39,14 @@ Dumping all **951 registers** from both drives over RS485 showed:
 
 ### 1. Do NOT Put 400 V on the 230 V Auxiliaries
 Inside the cabinet, the two `RT18-32X` fuse holders feed:
-- The **control transformer** (`220V/43VA` for coils/valves + `20V/20VA` for the MAM controller)
+- The **control transformer** (confirmed **`0–220V` primary on terminals `1–4`**, outputting `220V/43VA` for coils/valves + `20V/20VA` for the MAM controller)
 - The **`TENGEN TGC1-1201`** contactor feeding the **230 V single-phase cooling fan** (with its separate CT ring below it)
 
 Wire it cleanly:
 - **VFD `R / S / T` + `PE`:** 3-phase 400 V (`L1 / L2 / L3`) + Protective Earth.
 - **`RT18-32X` auxiliary fuses:** Keep on **one phase + Neutral (`L + N` = 230 V)** — never across two phases (`400 V`).
+
+![Cabinet TENGEN TGC1-1201 contactor, RT18-32X fuses, fan CT, and 0-220V control transformer](images/cabinet-contactor-ct-transformer.jpg)
 
 ### 2. Control & RS485 Terminals (1-to-1 Match)
 
@@ -48,6 +59,10 @@ Wire it cleanly:
 | `2` | `COM` | 24 V common |
 | `4` | `TA` | Relay 1 Common |
 | `6` | `TB` | Relay 1 NC — fail-safe VFD fault interlock (`P5-02 = 2`) |
+
+| Original VFD Power & Control Wiring | New 3-Phase VFD Installed & Powered |
+| :---: | :---: |
+| ![Original VFD control and power terminal wiring](images/old-vfd-wiring-terminals.jpg) | ![New EV510E-0037G-T4 mounted and powered in cabinet](images/new-vfd-installed-powered.jpg) |
 
 ---
 
@@ -106,7 +121,7 @@ Write these in order (so `P0-10` unlocks `200.00 Hz`, `P1-04`/`P1-05` are set be
 ## Repository Contents
 
 ### `backups/`
-- [`vfd_old_1ph_full.csv`](backups/vfd_old_1ph_full.csv) — Complete 951-register dump of the original 1-phase 230 V Huitong Xinda drive
+- [`vfd_old_1ph_full.csv`](backups/vfd_old_1ph_full.csv) — Complete 951-register dump of the original 1-phase 230 V `EV510E-0037G-S2/T4`
 - [`vfd_new_t4_defaults.csv`](backups/vfd_new_t4_defaults.csv) — Complete 951-register factory-default dump of the new `EV510E-0037G-T4`
 - [`vfd_new_t4_configured.csv`](backups/vfd_new_t4_configured.csv) — Full 951-register readback verification over `9600 8N1` standard Modbus RTU after writing all 23 parameters *(captured right before setting `P0-09 = 1` on the keypad during the motor bump test)*
 
